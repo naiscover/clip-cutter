@@ -1,0 +1,5 @@
+.venv/
+clips/
+__pycache__/
+tools/
+*.zip

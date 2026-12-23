@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clip Cutter</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23202b33'/><rect x='10' y='7' width='12' height='18' fill='%23ffd23f'/></svg>">
+<style>
+:root {
+  --bench: #dfe5e8; --panel: #f7f9fa; --ink: #202b33; --soft: #55646e; --line: #b9c4ca;
+  --tape: #ffd23f; --tape-deep: #e0ac00; --bad: #a92a1c;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bench); color: var(--ink); font: 16px/1.45 Bahnschrift, "DIN Alternate", "Segoe UI", sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 20px 24px 64px; }
+h1, h2, p { margin: 0; }
+h1 { font-size: 22px; font-weight: 700; white-space: nowrap; }
+h2 { font-size: 18px; font-weight: 700; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 7px 12px; }
+button:hover { border-color: var(--ink); }
+button:disabled { opacity: .5; cursor: default; }
+.go { background: var(--tape); border-color: var(--tape-deep); font-weight: 700; }
+:focus-visible { outline: 3px solid #1c6fd1; outline-offset: 2px; }
+input[type=text], input[type=number], select { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; width: 100%; min-width: 0; }
+.quiet { color: var(--soft); font-size: 14px; }
+.error { color: var(--bad); }
+
+.top { display: flex; gap: 20px; align-items: center; margin-bottom: 20px; }
+.top form { flex: 1; display: flex; gap: 8px; }
+.top input { padding: 11px 14px; }
+.top button { padding-inline: 22px; }
+#message { margin-bottom: 16px; }
+#empty { max-width: 560px; padding: 9vh 0; }
+#empty p { font-size: 28px; line-height: 1.25; margin-bottom: 14px; }
+
+.desk { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 24px; align-items: start; }
+.desk > * { min-width: 0; }
+.screen { position: relative; aspect-ratio: 16/9; background: #11181d; overflow: hidden; border-radius: 6px 6px 0 0; }
+.screen iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.frame { position: absolute; inset: 0 auto; left: 50%; height: 100%; transform: translateX(-50%); box-shadow: 0 0 0 2000px #11181dbb; pointer-events: none; }
+.frame.vertical { aspect-ratio: 9/16; } .frame.square { aspect-ratio: 1; }
+
+.strip { background: var(--ink); color: #fff; padding: 14px 16px 16px; border-radius: 0 0 6px 6px; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.strip button { background: #34434d; border-color: #4a5b66; color: #fff; }
+.strip button:hover { border-color: #fff; }
+.strip .quiet { color: #b7c4cc; }
+#now { font-size: 20px; min-width: 92px; font-variant-numeric: tabular-nums; }
+.push { margin-left: auto; }
+.track { position: relative; touch-action: none; cursor: pointer; background: #34434d; border-radius: 3px; }
+#whole { height: 16px; margin: 14px 0 6px; }
+#whole i { position: absolute; top: 0; bottom: 0; min-width: 3px; background: var(--tape); opacity: .5; }
+#whole i.on { opacity: 1; }
+.head { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: #fff; pointer-events: none; }
+#close { height: 58px; margin: 0 10px; background: repeating-linear-gradient(90deg, #34434d 0 38px, #2b3841 38px 40px); }
+#take { position: absolute; top: 0; bottom: 0; background: var(--tape); color: var(--ink); display: grid; place-items: center; font-weight: 700; overflow: hidden; white-space: nowrap; }
+.grip { position: absolute; top: -4px; bottom: -4px; width: 18px; background: #fff; border-radius: 3px; cursor: ew-resize; touch-action: none; }
+.grip::after { content: ""; position: absolute; inset: 20px 8px; background: var(--ink); }
+#gripStart { transform: translateX(-100%); }
+.ends { display: flex; justify-content: space-between; margin-top: 8px; font-variant-numeric: tabular-nums; }
+
+.cuts { margin-top: 24px; }
+.cuts h2 { margin-right: auto; }
+.cuts ol { list-style: none; margin: 10px 0; padding: 0; }
+.cuts li { display: grid; grid-template-columns: 28px 110px 20px 110px minmax(60px, 1fr) auto auto; gap: 8px; align-items: center; padding: 8px 10px; border-left: 5px solid transparent; }
+.cuts li.on { background: var(--panel); border-color: var(--tape-deep); }
+.cuts input { font-variant-numeric: tabular-nums; }
+.cuts input[aria-invalid=true] { border-color: var(--bad); }
+#chapters { max-width: 240px; }
+
+.export { background: var(--panel); border-radius: 6px; padding: 18px; display: grid; gap: 16px; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 0; padding: 0; margin: 0; }
+.seg label { position: relative; }
+.seg input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.seg span { display: block; text-align: center; padding: 8px 4px; border: 1px solid var(--line); margin-left: -1px; background: #fff; }
+.seg label:first-child span { border-radius: 6px 0 0 6px; margin-left: 0; }
+.seg label:last-child span { border-radius: 0 6px 6px 0; }
+.seg :checked + span { background: var(--ink); color: #fff; border-color: var(--ink); }
+.seg :focus-visible + span { outline: 3px solid #1c6fd1; outline-offset: 2px; position: relative; z-index: 1; }
+.field { display: grid; gap: 5px; }
+.field > span { font-size: 14px; color: var(--soft); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.check { display: flex; gap: 10px; align-items: center; cursor: pointer; }
+.check input { width: 20px; height: 20px; accent-color: var(--ink); margin: 0; }
+#make { padding: 13px; font-size: 18px; }
+
+#ready { margin-top: 36px; }
+#ready article { display: grid; gap: 12px; padding: 16px 0; border-top: 1px solid var(--line); }
+#jobs { margin-top: 10px; }
+progress { flex: 1; min-width: 120px; height: 12px; accent-color: var(--tape-deep); }
+.file { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 16px; align-items: center; }
+.file video, .file img { width: 100%; max-height: 260px; object-fit: contain; background: #11181d; border-radius: 4px; display: block; }
+.file audio { width: 100%; }
+.file p { overflow-wrap: anywhere; margin-bottom: 8px; }
+.file a { display: inline-block; text-decoration: none; color: inherit; padding: 8px 16px; border-radius: 6px; border: 1px solid var(--tape-deep); }
+
+@media (max-width: 880px) {
+  .desk { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  main { padding: 14px 14px 48px; }
+  .top { flex-direction: column; align-items: stretch; gap: 10px; }
+  .cuts li { grid-template-columns: 20px 1fr 16px 1fr; }
+  .cuts li .length { grid-column: 2; }
+  .cuts li button { grid-row: 2; }
+  .cuts li .play { grid-column: 3 / 5; justify-self: start; }
+  .cuts li .drop { grid-column: 3 / 5; justify-self: end; }
+  .keys { display: none; }
+  .file { grid-template-columns: 1fr; }
+  .push { margin-left: 0; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <h1>Clip Cutter</h1>
+    <form id="open">
+      <input type="text" id="url" aria-label="YouTube link" placeholder="Paste a YouTube link" autocomplete="off" spellcheck="false" autofocus>
+      <button class="go" id="load">Open</button>
+    </form>
+  </header>
+  <p id="message" role="status" hidden></p>
+
+  <section id="empty">
+    <p>Paste a YouTube link, mark the part you want, and save it as a video, GIF or MP3.</p>
+    <span class="quiet">Only the part you pick gets downloaded, so a short clip from a long stream is still quick.</span>
+  </section>
+
+  <div class="desk" id="desk" hidden>
+    <div>
+      <div class="screen"><div id="player"></div><div class="frame" id="frame" hidden></div></div>
+      <div class="strip">
+        <div class="row">
+          <button id="playCut">Play cut</button>
+          <span id="now">0:00.0</span>
+          <button id="setStart">Start here</button>
+          <button id="setEnd">End here</button>
+          <span class="quiet push keys">Keys: I start, O end, P play cut</span>
+        </div>
+        <div class="track" id="whole" title="Whole video"><div class="head"></div></div>
+        <div class="ends quiet" style="margin:0 0 14px"><span>0:00</span><span id="total"></span></div>
+        <div class="track" id="close">
+          <div id="take"></div><div class="head"></div>
+          <div class="grip" id="gripStart" role="slider" tabindex="0" aria-label="Cut start"></div>
+          <div class="grip" id="gripEnd" role="slider" tabindex="0" aria-label="Cut end"></div>
+        </div>
+        <div class="ends quiet"><span id="viewStart"></span><span class="keys">Drag the white grips, or use arrow keys for 0.1 s steps</span><span id="viewEnd"></span></div>
+      </div>
+
+      <section class="cuts">
+        <div class="row">
+          <h2>Cuts</h2>
+          <select id="chapters" aria-label="Use a chapter" hidden></select>
+          <button id="add">Add another cut</button>
+        </div>
+        <ol id="list"></ol>
+        <p class="quiet">Type times like 14:30, or paste a whole range like 14:30-16:30 into the start box.</p>
+      </section>
+    </div>
+
+    <form class="export" id="export">
+      <div><h2 id="title"></h2><p class="quiet" id="channel"></p></div>
+      <fieldset class="seg" aria-label="Save as">
+        <label><input type="radio" name="format" value="mp4" checked><span>Video</span></label>
+        <label><input type="radio" name="format" value="gif"><span>GIF</span></label>
+        <label><input type="radio" name="format" value="mp3"><span>MP3</span></label>
+      </fieldset>
+      <label class="field" data-for="mp4"><span>Quality</span><select name="quality"></select></label>
+      <div class="pair" data-for="gif">
+        <label class="field"><span>Width</span><select name="gifWidth">
+          <option value="320">320 px</option><option value="480" selected>480 px</option><option value="640">640 px</option><option value="800">800 px</option></select></label>
+        <label class="field"><span>Smoothness</span><select name="gifFps">
+          <option value="10">10 fps</option><option value="15" selected>15 fps</option><option value="20">20 fps</option><option value="25">25 fps</option></select></label>
+      </div>
+      <label class="check" data-for="mp4"><input type="checkbox" name="mute"><span>Turn off audio</span></label>
+      <div class="pair">
+        <label class="field" data-for="mp4 gif"><span>Shape</span><select name="shape">
+          <option value="original">Original</option><option value="vertical">Vertical 9:16</option><option value="square">Square</option></select></label>
+        <label class="field"><span>Speed</span><select name="speed">
+          <option value="0.5">0.5x</option><option value="0.75">0.75x</option><option value="1" selected>1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="2">2x</option></select></label>
+      </div>
+      <label class="field" data-for="mp4 gif"><span>Caption</span><input type="text" name="caption" maxlength="120" placeholder="Optional" autocomplete="off"></label>
+      <div class="field" data-for="mp4"><span id="limitLabel">File size</span>
+        <select id="limitChoice" aria-labelledby="limitLabel"><option value="0">Any size</option><option value="10">Under 10 MB</option><option value="25">Under 25 MB</option><option value="50">Under 50 MB</option><option value="custom">Custom limit</option></select>
+        <input type="number" id="limitCustom" min="1" max="2000" value="100" aria-label="Limit in MB" hidden></div>
+      <label class="check" id="joinRow" hidden><input type="checkbox" name="join"><span>Join the cuts into one file</span></label>
+      <button class="go" id="make">Cut it</button>
+      <p class="quiet" id="hint" role="status"></p>
+    </form>
+  </div>
+
+  <section id="ready" hidden>
+    <h2>Your clips</h2>
+    <div id="jobs"></div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const form = $('export');
+const GIF_MAX = 60;
+let video = null, cuts = [], active = 0, view = [0, 1], now = 0;
+let player = null, playerReady = false, stopAt = null;
+
+// ---------- Helpers ----------
+const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
+const tenth = n => Math.round(n * 10) / 10;
+
+function clock(seconds, exact) {
+  const tenths = exact ? Math.round(seconds * 10) : Math.floor(seconds) * 10;
+  const s = Math.floor(tenths / 10), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+  const pad = n => String(n).padStart(2, '0');
+  const part = tenths % 10 ? '.' + tenths % 10 : '';
+  return (h ? h + ':' + pad(m) : m) + ':' + pad(s % 60) + part;
+}
+function parseTime(text) {
+  text = text.trim();
+  if (!/^(\d+:){0,2}\d+(\.\d+)?$/.test(text)) return NaN;
+  return text.split(':').reduce((total, part) => total * 60 + Number(part), 0);
+}
+function bytes(n) {
+  return n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
+}
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+async function api(path, body) {
+  let response;
+  try {
+    response = await fetch(path, body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  } catch {
+    throw new Error('Clip Cutter has stopped running. Open start.bat again.');
+  }
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error);
+  return data;
+}
+function say(text, bad) {
+  $('message').hidden = !text;
+  $('message').textContent = text;
+  $('message').className = bad ? 'error' : '';
+}
+
+// ---------- Opening a video ----------
+$('open').onsubmit = async event => {
+  event.preventDefault();
+  const url = $('url').value.trim();
+  if (!url) return $('url').focus();
+  $('load').disabled = true;
+  say('Opening the video...');
+  try {
+    video = await api('/api/video?url=' + encodeURIComponent(url));
+    say('');
+    show(linkTime(url));
+  } catch (error) {
+    say(error.message, true);
+  }
+  $('load').disabled = false;
+};
+function linkTime(url) {
+  const t = url.match(/[?&#](?:t|start)=(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?/);
+  return t ? (t[1] || 0) * 3600 + (t[2] || 0) * 60 + Number(t[3] || 0) : 0;
+}
+function show(from) {
+  const start = from < video.duration - 1 ? from : 0;
+  cuts = [{ start, end: Math.min(video.duration, start + 30) }];
+  active = 0;
+  now = start;
+  $('empty').hidden = true;
+  $('desk').hidden = false;
+  $('title').textContent = video.title;
+  $('channel').textContent = video.channel + ', ' + clock(video.duration);
+  $('total').textContent = clock(video.duration);
+  form.quality.replaceChildren(...video.qualities.map(q => {
+    const name = { 4320: '8K', 2160: '4K' }[q.size] || q.size + 'p';
+    return el('option', { value: q.size, textContent: q.fps > 30 ? `${name}, ${q.fps} fps` : name });
+  }));
+  const usual = video.qualities.find(q => q.size <= 1080);
+  if (usual) form.quality.value = usual.size;
+  form.mute.checked = false;
+  $('chapters').hidden = !video.chapters.length;
+  $('chapters').replaceChildren(el('option', { value: '', textContent: 'Use a chapter' }),
+    ...video.chapters.map((c, i) => el('option', { value: i, textContent: `${clock(c.start)} ${c.title}` })));
+  buildList();
+  openPlayer(start);
+}
+
+// ---------- Player ----------
+let apiLoaded;
+function loadPlayerApi() {
+  return apiLoaded ||= new Promise((resolve, reject) => {
+    window.onYouTubeIframeAPIReady = resolve;
+    document.head.append(el('script', { src: 'https://www.youtube.com/iframe_api', onerror: () => { apiLoaded = null; reject(); } }));
+  });
+}
+async function openPlayer(start) {
+  const id = video.id;
+  stopAt = null;
+  if (playerReady) return player.cueVideoById(id, start);
+  try { await loadPlayerApi(); } catch { return say('The preview player could not load. You can still type times and cut.'); }
+  if (player || id !== video.id) return;
+  player = new YT.Player('player', {
+    videoId: id,
+    playerVars: { start: Math.floor(start), rel: 0, playsinline: 1 },
+    events: {
+      onReady() { playerReady = true; if (video.id !== id) player.cueVideoById(video.id, cuts[0].start); },
+      onError() { say("This video can't be previewed here, but you can still type times and cut it."); },
+    },
+  });
+}
+function seek(time) {
+  now = time;
+  stopAt = null;
+  if (playerReady) player.seekTo(time, true);
+  drawHeads();
+}
+function playCut(index) {
+  if (!playerReady) return;
+  select(index);
+  const { start, end } = cuts[index];
+  seek(start);
+  player.setPlaybackRate(Number(form.speed.value));
+  form.mute.checked ? player.mute() : player.unMute();
+  player.playVideo();
+  stopAt = end;
+}
+setInterval(() => {
+  // State 1 is playing, 2 is paused. Before that the player reports 0.
+  if (!playerReady || !video || ![1, 2].includes(player.getPlayerState())) return;
+  now = player.getCurrentTime();
+  if (stopAt !== null && now >= stopAt) { player.pauseVideo(); stopAt = null; }
+  drawHeads();
+}, 80);
+
+// ---------- Cuts ----------
+function select(index) {
+  active = index;
+  fitView();
+  draw();
+}
+function setCut(index, start, end) {
+  const cut = cuts[index];
+  cut.start = clamp(tenth(start), 0, video.duration - 0.1);
+  cut.end = clamp(tenth(end), cut.start + 0.1, video.duration);
+}
+function buildList() {
+  $('list').replaceChildren(...cuts.map((cut, i) => {
+    const time = (edge, name) => {
+      const input = el('input', { type: 'text', className: edge, autocomplete: 'off' });
+      input.setAttribute('aria-label', `Cut ${i + 1} ${name}`);
+      input.onfocus = () => { if (active !== i) select(i); };
+      input.onchange = () => typed(i, edge, input);
+      return input;
+    };
+    const row = el('li', {}, el('b', { textContent: i + 1 }), time('start', 'start'),
+      el('span', { textContent: 'to' }), time('end', 'end'), el('span', { className: 'quiet length' }),
+      el('button', { type: 'button', className: 'play', textContent: 'Play', onclick: () => playCut(i) }),
+      el('button', { type: 'button', className: 'drop', textContent: 'Remove', disabled: cuts.length === 1, onclick() {
+        cuts.splice(i, 1);
+        active = Math.min(active > i ? active - 1 : active, cuts.length - 1);
+        buildList();
+      } }));
+    return row;
+  }));
+  $('add').disabled = cuts.length >= 20;
+  $('joinRow').hidden = cuts.length < 2;
+  fitView();
+  draw();
+}
+function typed(index, edge, input) {
+  const range = input.value.split(/\s*(?:-|–|to)\s*/);
+  let { start, end } = cuts[index];
+  let ok;
+  if (range.length === 2) {
+    [start, end] = range.map(parseTime);
+    ok = start < end;
+  } else {
+    const time = parseTime(input.value), length = end - start;
+    ok = !isNaN(time);
+    if (edge === 'start') { start = time; if (start >= end) end = start + length; }
+    else { end = time; ok = ok && end > start; }
+  }
+  ok = ok && start < video.duration;
+  input.setAttribute('aria-invalid', !ok);
+  if (!ok) {
+    $('hint').textContent = `Check the time in cut ${index + 1}. It has to be inside the video, with the end after the start.`;
+    $('hint').className = 'error';
+    return;
+  }
+  setCut(index, start, end);
+  select(index);
+  seek(cuts[index].start);
+}
+$('add').onclick = () => {
+  const start = now < video.duration - 1 ? tenth(now) : 0;
+  cuts.push({ start, end: Math.min(video.duration, start + 30) });
+  active = cuts.length - 1;
+  buildList();
+};
+$('chapters').onchange = () => {
+  const chapter = video.chapters[$('chapters').value];
+  $('chapters').value = '';
+  setCut(active, chapter.start, chapter.end);
+  select(active);
+  seek(chapter.start);
+};
+function markStart() { const { start, end } = cuts[active]; setCut(active, now, now < end ? end : now + end - start); select(active); }
+function markEnd() {
+  if (now <= cuts[active].start) return hint('The end has to come after the start.', true);
+  setCut(active, cuts[active].start, now); select(active);
+}
+$('setStart').onclick = markStart;
+$('setEnd').onclick = markEnd;
+$('playCut').onclick = () => playCut(active);
+document.onkeydown = event => {
+  if (!video || event.ctrlKey || event.metaKey || event.altKey || event.target.matches('input:not([type=radio],[type=checkbox]), select')) return;
+  const action = { i: markStart, o: markEnd, p: () => playCut(active) }[event.key.toLowerCase()];
+  if (action) { event.preventDefault(); action(); }
+};
+
+// ---------- Timeline ----------
+function fitView() {
+  const { start, end } = cuts[active], room = Math.max(5, (end - start) * 0.4);
+  view = [Math.max(0, start - room), Math.min(video.duration, end + room)];
+}
+const place = time => clamp((time - view[0]) / (view[1] - view[0]) * 100, 0, 100) + '%';
+function draw() {
+  const { start, end } = cuts[active];
+  $('take').style.left = place(start);
+  $('take').style.right = `calc(100% - ${place(end)})`;
+  $('take').textContent = clock(end - start, true);
+  $('viewStart').textContent = clock(view[0]);
+  $('viewEnd').textContent = clock(view[1]);
+  for (const [grip, time] of [[$('gripStart'), start], [$('gripEnd'), end]]) {
+    grip.style.left = place(time);
+    grip.setAttribute('aria-valuemin', 0);
+    grip.setAttribute('aria-valuemax', video.duration);
+    grip.setAttribute('aria-valuenow', time);
+    grip.setAttribute('aria-valuetext', clock(time, true));
+  }
+  $('whole').querySelectorAll('i').forEach(mark => mark.remove());
+  $('whole').prepend(...cuts.map((cut, i) => {
+    const mark = el('i', { className: i === active ? 'on' : '' });
+    mark.style.left = cut.start / video.duration * 100 + '%';
+    mark.style.width = (cut.end - cut.start) / video.duration * 100 + '%';
+    return mark;
+  }));
+  [...$('list').children].forEach((row, i) => {
+    row.className = i === active ? 'on' : '';
+    for (const edge of ['start', 'end']) {
+      const input = row.querySelector('.' + edge);
+      input.value = clock(cuts[i][edge], true);
+      input.removeAttribute('aria-invalid');
+    }
+    row.querySelector('.length').textContent = clock(cuts[i].end - cuts[i].start, true) + ' long';
+  });
+  drawHeads();
+  check();
+}
+function drawHeads() {
+  $('now').textContent = clock(now) + '.' + Math.floor(now * 10) % 10;
+  $('whole').querySelector('.head').style.left = now / video.duration * 100 + '%';
+  const head = $('close').querySelector('.head');
+  head.hidden = now < view[0] || now > view[1];
+  head.style.left = place(now);
+}
+function timeAt(event, track, from, to) {
+  const box = track.getBoundingClientRect();
+  return from + clamp((event.clientX - box.left) / box.width, 0, 1) * (to - from);
+}
+$('whole').onpointerdown = event => seek(timeAt(event, $('whole'), 0, video.duration));
+$('close').onpointerdown = event => seek(timeAt(event, $('close'), ...view));
+for (const edge of ['start', 'end']) {
+  const grip = $(edge === 'start' ? 'gripStart' : 'gripEnd');
+  const move = time => {
+    const { start, end } = cuts[active];
+    edge === 'start' ? setCut(active, Math.min(time, end - 0.1), end) : setCut(active, start, Math.max(time, start + 0.1));
+    draw();
+  };
+  let grabbed = null;
+  grip.onpointerdown = event => {
+    event.stopPropagation();
+    grip.setPointerCapture(event.pointerId);
+    grabbed = cuts[active][edge] - timeAt(event, $('close'), ...view);
+  };
+  grip.onpointermove = event => {
+    if (grabbed === null) return;
+    move(timeAt(event, $('close'), ...view) + grabbed);
+    seek(cuts[active][edge]);
+  };
+  grip.onpointerup = grip.onpointercancel = () => { if (grabbed !== null) { grabbed = null; fitView(); draw(); } };
+  grip.onkeydown = event => {
+    const step = { ArrowLeft: -0.1, ArrowDown: -0.1, ArrowRight: 0.1, ArrowUp: 0.1, PageDown: -1, PageUp: 1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    move(cuts[active][edge] + step * (event.shiftKey ? 10 : 1));
+    fitView();
+    draw();
+    seek(cuts[active][edge]);
+  };
+}
+
+// ---------- Export ----------
+function hint(text, bad) {
+  $('hint').textContent = text;
+  $('hint').className = bad ? 'error' : 'quiet';
+}
+function check() {
+  const format = form.format.value;
+  document.querySelectorAll('[data-for]').forEach(node => { node.hidden = !node.dataset.for.split(' ').includes(format); });
+  $('limitCustom').hidden = $('limitChoice').value !== 'custom';
+  $('frame').className = 'frame ' + form.shape.value;
+  $('frame').hidden = form.shape.value === 'original' || format === 'mp3';
+  form.mute.disabled = !video.hasAudio;
+  const joined = cuts.length > 1 && form.join.checked;
+  const lengths = cuts.map(cut => (cut.end - cut.start) / form.speed.value);
+  const total = lengths.reduce((a, b) => a + b, 0);
+  const longest = joined ? total : Math.max(...lengths);
+  $('make').textContent = cuts.length > 1 && !joined ? `Cut ${cuts.length} files` : 'Cut it';
+  $('make').disabled = false;
+  if (format === 'gif' && longest > GIF_MAX + 0.01) {
+    $('make').disabled = true;
+    hint(`GIFs can be up to ${GIF_MAX} seconds and this one is ${clock(longest, true)}. Shorten it or choose Video.`, true);
+  } else if (format === 'mp3' && !video.hasAudio) {
+    $('make').disabled = true;
+    hint('This video has no sound.', true);
+  } else if (format === 'gif' && longest > 15) {
+    hint('GIFs this long get big. A smaller width or fewer frames helps.');
+  } else {
+    hint(`${clock(total, true)} in total`);
+  }
+}
+form.oninput = check;
+form.onsubmit = async event => {
+  event.preventDefault();
+  const limit = $('limitChoice').value;
+  $('make').disabled = true;
+  try {
+    const job = await api('/api/jobs', {
+      id: video.id, cuts, format: form.format.value, quality: Number(form.quality.value),
+      gifWidth: Number(form.gifWidth.value), gifFps: Number(form.gifFps.value),
+      mute: form.mute.checked, speed: Number(form.speed.value), shape: form.shape.value,
+      caption: form.caption.value, join: form.join.checked,
+      limitMb: form.format.value === 'mp4' ? Number(limit === 'custom' ? $('limitCustom').value : limit) : 0,
+    });
+    follow(job, video.title);
+    check();
+  } catch (error) {
+    check();
+    hint(error.message, true);
+  }
+};
+
+// ---------- Finished clips ----------
+async function follow(job, title) {
+  const bar = el('progress', { max: 1, value: 0 }), note = el('span', { className: 'quiet' });
+  bar.setAttribute('aria-label', 'Cutting ' + title);
+  const stop = el('button', { type: 'button', textContent: 'Cancel', onclick() { stop.disabled = true; api(`/api/jobs/${job.id}/cancel`, {}).catch(() => {}); } });
+  const status = el('div', { className: 'row' }, el('span', { textContent: title }), bar, note, stop);
+  const files = el('div', { style: 'display:grid;gap:16px' });
+  const card = el('article', {}, status, files);
+  $('ready').hidden = false;
+  $('jobs').prepend(card);
+  card.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  while (['waiting', 'working'].includes(job.state)) {
+    bar.value = job.progress;
+    note.textContent = job.state === 'waiting' ? 'Waiting for another cut' : job.progress ? Math.floor(job.progress * 100) + '%' : 'Fetching the section';
+    await new Promise(done => setTimeout(done, 500));
+    try { job = await api('/api/jobs/' + job.id); } catch (error) { job = { state: 'failed', error: error.message, files: [] }; }
+  }
+  files.append(...job.files.map(showFile));
+  if (job.state === 'done') return status.remove();
+  bar.remove();
+  stop.remove();
+  note.textContent = job.state === 'cancelled' ? 'Cancelled' : job.error;
+  if (job.state === 'failed') note.className = 'error';
+}
+function showFile(file) {
+  const kind = file.name.slice(-3);
+  const look = kind === 'gif' ? el('img', { src: file.url, alt: 'Finished GIF' })
+    : el(kind === 'mp3' ? 'audio' : 'video', { src: file.url, controls: true, preload: 'metadata' });
+  return el('div', { className: 'file' }, look, el('div', {}, el('p', { textContent: file.name }),
+    el('a', { className: 'go', href: file.url + '?download', download: file.name, textContent: `Download, ${bytes(file.bytes)}` })));
+}
+</script>
+</body>
+</html>

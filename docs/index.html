@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clip Cutter: save the part you want from a YouTube video</title>
+<meta name="description" content="A free Windows app. Paste a YouTube link, mark the part you want, and save it as a video, GIF or MP3.">
+<meta property="og:title" content="Clip Cutter">
+<meta property="og:description" content="Paste a YouTube link, mark the part you want, and save it as a video, GIF or MP3.">
+<meta property="og:image" content="https://naiscover.github.io/clip-cutter/app.jpg">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23202b33'/><rect x='10' y='7' width='12' height='18' fill='%23ffd23f'/></svg>">
+<style>
+:root { --bench: #dfe5e8; --ink: #202b33; --soft: #4d5c66; --line: #b3bfc6; --tape: #ffd23f; color-scheme: light; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bench); color: var(--ink); font: 18px/1.55 Bahnschrift, "DIN Alternate", "Segoe UI", sans-serif; }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 0 28px; }
+a { color: inherit; text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid #1c6fd1; outline-offset: 3px; }
+header { display: flex; justify-content: space-between; padding: 24px 0; }
+header b { font-size: 20px; }
+h1 { font-size: clamp(36px, 6.2vw, 74px); line-height: 1.04; font-weight: 700; max-width: 15ch; text-wrap: balance; }
+.lead { max-width: 48ch; margin: 22px 0 38px; font-size: 20px; }
+.quiet { color: var(--soft); font-size: 16px; }
+
+.reel { background: var(--ink); padding: 26px 0 16px; }
+.strip { position: relative; height: 92px; background: repeating-linear-gradient(90deg, #34434d 0 70px, #2b3841 70px 73px); }
+.cut { position: absolute; inset: 0 auto; left: max(28px, calc(50% - 552px)); width: min(500px, calc(100% - 92px)); margin-left: 18px;
+  background: var(--tape); display: flex; align-items: center; justify-content: center; font-size: clamp(19px, 2.6vw, 25px); font-weight: 700; text-decoration: none; }
+.cut::before, .cut::after { content: ""; position: absolute; top: -7px; bottom: -7px; width: 20px; border-radius: 3px;
+  background: linear-gradient(var(--ink), var(--ink)) center / 2px 36px no-repeat #fff; transition: transform .18s ease-out; }
+.cut::before { right: 100%; } .cut::after { left: 100%; }
+.cut:hover::before { transform: translateX(-5px); } .cut:hover::after { transform: translateX(5px); }
+.cut:hover { background: #ffdc66; }
+.reel p { color: #c3ced5; font-size: 16px; padding-top: 16px; }
+
+.app { margin: 56px 0 84px; }
+.app img { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); }
+h2 { font-size: clamp(26px, 3.4vw, 38px); line-height: 1.15; font-weight: 700; max-width: 24ch; }
+.made { display: grid; grid-template-columns: 1.78fr .5625fr 1fr; gap: 24px; margin: 28px 0 18px; }
+.made figure > :first-child { display: block; width: 100%; height: auto; border-radius: 6px; background: var(--ink); }
+figcaption { padding-top: 10px; font-size: 16px; line-height: 1.4; }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; padding: 84px 0; }
+.split h2 { margin-bottom: 20px; }
+ol, ul { padding-left: 24px; }
+li + li { margin-top: 12px; }
+li::marker { font-weight: 700; }
+footer { border-top: 1px solid var(--line); padding: 24px 0 48px; }
+footer p + p { margin-top: 8px; }
+@media (max-width: 760px) {
+  .wrap { padding: 0 18px; }
+  .cut { left: 18px; width: calc(100% - 72px); }
+  .made { grid-template-columns: .5625fr 1fr; }
+  .made figure:first-child { grid-column: 1 / -1; }
+  .split { grid-template-columns: 1fr; gap: 48px; padding: 64px 0; }
+  .app { margin: 36px 0 60px; }
+}
+@media (prefers-reduced-motion: reduce) { .cut::before, .cut::after { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><b>Clip Cutter</b><a href="https://github.com/naiscover/clip-cutter">Code on GitHub</a></header>
+  <h1>Keep the two minutes you actually want.</h1>
+  <p class="lead">Paste a YouTube link, mark the part you like, and save it as a video, GIF or MP3. Clip Cutter is a free app that runs on your own Windows computer.</p>
+</div>
+
+<div class="reel">
+  <div class="strip"><a class="cut" href="https://github.com/naiscover/clip-cutter/releases/latest/download/clip-cutter.zip">Download for Windows</a></div>
+  <div class="wrap"><p>For 64-bit Windows 10 and 11. No account and no installer.</p></div>
+</div>
+
+<main class="wrap">
+  <div class="app"><img src="app.jpg" width="1262" height="796" alt="The Clip Cutter window: a video preview above a timeline with a yellow 12 second cut, and export options on the right."></div>
+
+  <section>
+    <h2>One film, three clips, all cut with the app</h2>
+    <div class="made">
+      <figure><img src="stare.gif" width="480" height="270" alt="GIF of a large grey rabbit glaring, captioned: me when someone skips the good part"><figcaption>A GIF with a caption</figcaption></figure>
+      <figure><video src="vertical.mp4" poster="vertical.jpg" width="404" height="720" muted loop playsinline autoplay aria-label="A flying squirrel gliding through the sky and the rabbit watching, in a tall frame"></video><figcaption>Vertical, for Shorts and TikTok</figcaption></figure>
+      <figure><video src="square.mp4" poster="square.jpg" width="480" height="480" muted loop playsinline autoplay aria-label="A flying squirrel posing on a branch, in a square frame"></video><figcaption>Square, with the audio turned off</figcaption></figure>
+    </div>
+  </section>
+
+  <div class="split">
+    <section>
+      <h2>Getting started</h2>
+      <ol>
+        <li>Download the zip, right-click it and choose Extract All.</li>
+        <li>Open <b>start.bat</b> in the folder. Windows may ask if you trust it, because it came from the internet.</li>
+        <li>Wait while it sets itself up. The first launch downloads about 210 MB of tools into the same folder, and later launches take a few seconds.</li>
+        <li>The app opens in your browser. Paste a link and cut.</li>
+      </ol>
+    </section>
+    <section>
+      <h2>What it can do</h2>
+      <ul>
+        <li>Save any quality the video has, including 4K.</li>
+        <li>Take several cuts at once and join them into one file.</li>
+        <li>Keep a clip under 10 MB, or any limit you set.</li>
+        <li>Turn off the audio, change the speed, or add a caption.</li>
+        <li>Use a video's chapters as ready-made cuts.</li>
+        <li>Download only the part you pick, so a clip from a three-hour stream doesn't take long.</li>
+      </ul>
+    </section>
+  </div>
+
+  <footer class="quiet">
+    <p>YouTube's terms restrict downloading. Use this for your own videos, or ones you have permission to clip. Clip Cutter isn't connected to YouTube.</p>
+    <p>To remove the app, delete its folder. The clips here come from <a href="https://peach.blender.org/">Big Buck Bunny</a>, © Blender Foundation, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, cropped and captioned.</p>
+  </footer>
+</main>
+<script>
+// Respect people who ask for less motion: show the clips paused, with controls.
+if (matchMedia('(prefers-reduced-motion: reduce)').matches)
+  for (const video of document.querySelectorAll('video')) { video.autoplay = false; video.pause(); video.controls = true; }
+</script>
+</body>
+</html>
