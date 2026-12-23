@@ -114,4 +114,6 @@ if __name__ == "__main__":
             except Exception as error:
                 failed += 1
                 print("FAILED", name, error, flush=True)
-    raise SystemExit(f"{failed} failed" if failed else "All passed")
+    if failed:
+        raise SystemExit(f"{failed} failed")
+    print("All passed")
